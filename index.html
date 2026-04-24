@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>REAL SmartScan — Full Architecture Blueprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* ── TOKENS ── */
+:root,[data-theme="dark"]{
+  --color-bg:#0a0a0d;
+  --color-surface:#111117;
+  --color-surface-2:#16161e;
+  --color-surface-3:#1c1c26;
+  --color-divider:#22222f;
+  --color-border:#2a2a3a;
+  --color-text:#e8e8f0;
+  --color-text-muted:#8888a8;
+  --color-text-faint:#444460;
+  --color-primary:#00d4aa;
+  --color-primary-dim:rgba(0,212,170,.12);
+  --color-primary-hover:#00f0c2;
+  --color-orange:#ff8c42;
+  --color-orange-dim:rgba(255,140,66,.12);
+  --color-purple:#9b7fff;
+  --color-purple-dim:rgba(155,127,255,.12);
+  --color-blue:#4fa3e0;
+  --color-blue-dim:rgba(79,163,224,.12);
+  --color-gold:#f5c842;
+  --color-gold-dim:rgba(245,200,66,.12);
+  --color-success:#4ecf87;
+  --color-success-dim:rgba(78,207,135,.12);
+  --shadow-sm:0 1px 3px rgba(0,0,0,.4);
+  --shadow-md:0 4px 16px rgba(0,0,0,.5);
+  --shadow-lg:0 12px 40px rgba(0,0,0,.6);
+  --radius-sm:.375rem;
+  --radius-md:.625rem;
+  --radius-lg:1rem;
+  --radius-xl:1.5rem;
+  --font-display:'Instrument Serif',Georgia,serif;
+  --font-body:'Space Grotesk','Helvetica Neue',sans-serif;
+  --text-xs:clamp(.75rem,.7rem + .2vw,.8rem);
+  --text-sm:clamp(.8rem,.75rem + .3vw,.9rem);
+  --text-base:clamp(.9rem,.85rem + .25vw,1rem);
+  --text-md:clamp(1rem,.95rem + .3vw,1.125rem);
+  --text-lg:clamp(1.125rem,1rem + .6vw,1.4rem);
+  --text-xl:clamp(1.5rem,1.2rem + 1.2vw,2rem);
+  --text-2xl:clamp(2rem,1.5rem + 2vw,3rem);
+  --text-hero:clamp(2.5rem,2rem + 3vw,4.5rem);
+  --space-1:.25rem;--space-2:.5rem;--space-3:.75rem;
+  --space-4:1rem;--space-5:1.25rem;--space-6:1.5rem;
+  --space-8:2rem;--space-10:2.5rem;--space-12:3rem;
+  --space-16:4rem;--space-20:5rem;
+}
+[data-theme="light"]{
+  --color-bg:#f6f6f8;
+  --color-surface:#ffffff;
+  --color-surface-2:#f1f1f5;
+  --color-surface-3:#e8e8ef;
+  --color-divider:#dcdce8;
+  --color-border:#cecedd;
+  --color-text:#111118;
+  --color-text-muted:#55556e;
+  --color-text-faint:#9898b0;
+  --color-primary:#007a63;
+  --color-primary-dim:rgba(0,122,99,.1);
+  --color-primary-hover:#009980;
+  --color-orange:#c25500;
+  --color-orange-dim:rgba(194,85,0,.1);
+  --color-purple:#5a38c2;
+  --color-purple-dim:rgba(90,56,194,.1);
+  --color-blue:#1a68b0;
+  --color-blue-dim:rgba(26,104,176,.1);
+  --color-gold:#9a7000;
+  --color-gold-dim:rgba(154,112,0,.1);
+  --color-success:#1e8f50;
+  --color-success-dim:rgba(30,143,80,.1);
+  --shadow-sm:0 1px 3px rgba(0,0,0,.08);
+  --shadow-md:0 4px 16px rgba(0,0,0,.1);
+  --shadow-lg:0 12px 40px rgba(0,0,0,.14);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{min-height:100dvh;font-family:var(--font-body);font-size:var(--text-base);color:var(--color-text);background:var(--color-bg);line-height:1.65;-webkit-font-smoothing:antialiased}
+img,svg{display:block;max-width:100%}
+button{cursor:pointer;background:none;border:none;font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+p,li{max-width:70ch}
+
+/* ── NAV ── */
+.nav{position:sticky;top:0;z-index:100;background:var(--color-bg);border-bottom:1px solid var(--color-divider);backdrop-filter:blur(12px)}
+.nav__inner{display:flex;align-items:center;gap:var(--space-4);padding:0 var(--space-6);height:60px}
+.nav__logo{display:flex;align-items:center;gap:var(--space-2);font-family:var(--font-body);font-size:var(--text-md);font-weight:600;white-space:nowrap;margin-right:var(--space-4)}
+.nav__links{display:flex;align-items:center;gap:var(--space-1);overflow-x:auto;flex:1}
+.nav__links::-webkit-scrollbar{display:none}
+.nav-link{padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);font-size:var(--text-sm);color:var(--color-text-muted);white-space:nowrap;transition:color .15s,background .15s}
+.nav-link:hover{color:var(--color-text);background:var(--color-surface-2)}
+.nav-link.active{color:var(--color-primary);background:var(--color-primary-dim);font-weight:500}
+.nav__actions{display:flex;align-items:center;gap:var(--space-2);margin-left:auto}
+.btn-icon{width:36px;height:36px;border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;color:var(--color-text-muted);border:1px solid var(--color-border);transition:color .15s,background .15s}
+.btn-icon:hover{color:var(--color-text);background:var(--color-surface-2)}
+
+/* ── SECTION TABS (mobile) ── */
+.section-tabs{display:none;gap:var(--space-2);overflow-x:auto;padding:var(--space-3) var(--space-4);background:var(--color-surface);border-bottom:1px solid var(--color-divider)}
+.section-tabs::-webkit-scrollbar{display:none}
+.tab-btn{padding:var(--space-2) var(--space-4);border-radius:var(--radius-full);font-size:var(--text-sm);font-weight:500;white-space:nowrap;color:var(--color-text-muted);border:1px solid var(--color-border);transition:all .15s;flex-shrink:0}
+.tab-btn.active{background:var(--color-primary);color:#000;border-color:var(--color-primary)}
+.tab-btn:hover:not(.active){background:var(--color-surface-2);color:var(--color-text)}
+
+/* ── CONTAINER ── */
+.container{max-width:1200px;margin-inline:auto;padding-inline:var(--space-6)}
+.container--wide{max-width:1400px;margin-inline:auto}
+
+/* ── HERO ── */
+.hero{position:relative;overflow:hidden;padding:var(--space-16) 0;background:var(--color-bg)}
+.hero__bg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(0,212,170,.07) 0%,transparent 70%),radial-gradient(ellipse 60% 40% at 80% 50%,rgba(155,127,255,.05) 0%,transparent 60%);pointer-events:none}
+.hero__content{position:relative;z-index:1}
+.hero__eyebrow{font-size:var(--text-xs);font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--color-primary);margin-bottom:var(--space-4)}
+.hero h1{font-family:var(--font-display);font-size:var(--text-hero);font-weight:400;font-style:italic;line-height:1.1;margin-bottom:var(--space-6);color:var(--color-text)}
+.hero__sub{font-size:var(--text-md);color:var(--color-text-muted);max-width:60ch;margin-bottom:var(--space-8);line-height:1.7}
+.hero__badges{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;gap:var(--space-1);padding:var(--space-1) var(--space-3);border-radius:var(--radius-full);font-size:var(--text-xs);font-weight:600;letter-spacing:.02em}
+.badge--teal{background:var(--color-primary-dim);color:var(--color-primary)}
+.badge--orange{background:var(--color-orange-dim);color:var(--color-orange)}
+.badge--purple{background:var(--color-purple-dim);color:var(--color-purple)}
+.badge--blue{background:var(--color-blue-dim);color:var(--color-blue)}
+.badge--gold{background:var(--color-gold-dim);color:var(--color-gold)}
+
+/* ── PANELS ── */
+.panel{display:none;padding:var(--space-12) 0 var(--space-16)}
+.panel.active{display:block}
+.panel__header{margin-bottom:var(--space-8)}
+.panel__header h2{font-family:var(--font-display);font-size:var(--text-xl);font-style:italic;margin-bottom:var(--space-2);color:var(--color-text)}
+.panel__header p{color:var(--color-text-muted);font-size:var(--text-md)}
+
+/* ── ARCH DIAGRAM ── */
+.arch-diagram{display:flex;flex-direction:column;gap:var(--space-3);margin-bottom:var(--space-12)}
+.arch-layer{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:var(--space-5) var(--space-6);transition:box-shadow .2s}
+.arch-layer:hover{box-shadow:var(--shadow-md)}
+.arch-layer__header{display:flex;align-items:flex-start;gap:var(--space-4);margin-bottom:var(--space-4)}
+.arch-layer__num{width:28px;height:28px;border-radius:50%;background:var(--color-primary-dim);color:var(--color-primary);font-weight:700;font-size:var(--text-sm);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+.arch-layer__title{font-weight:600;font-size:var(--text-md);color:var(--color-text);margin-bottom:var(--space-1)}
+.arch-layer__desc{font-size:var(--text-sm);color:var(--color-text-muted)}
+.arch-nodes{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.node{display:inline-flex;padding:var(--space-1) var(--space-3);border-radius:var(--radius-sm);font-size:var(--text-xs);font-weight:500;border:1px solid transparent}
+.node--teal{background:var(--color-primary-dim);color:var(--color-primary);border-color:rgba(0,212,170,.2)}
+.node--orange{background:var(--color-orange-dim);color:var(--color-orange);border-color:rgba(255,140,66,.2)}
+.node--purple{background:var(--color-purple-dim);color:var(--color-purple);border-color:rgba(155,127,255,.2)}
+.node--blue{background:var(--color-blue-dim);color:var(--color-blue);border-color:rgba(79,163,224,.2)}
+.node--gold{background:var(--color-gold-dim);color:var(--color-gold);border-color:rgba(245,200,66,.2)}
+.node--gray{background:rgba(255,255,255,.04);color:var(--color-text-muted);border-color:var(--color-border)}
+
+/* ── STATUS ── */
+.status{display:inline-flex;align-items:center;gap:var(--space-2);font-size:var(--text-xs);font-weight:600;padding:var(--space-1) var(--space-3);border-radius:var(--radius-full);white-space:nowrap}
+.status__dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.status--live{background:rgba(78,207,135,.1);color:var(--color-success)}
+.status--live .status__dot{background:var(--color-success);box-shadow:0 0 6px var(--color-success)}
+.status--planned{background:var(--color-blue-dim);color:var(--color-blue)}
+.status--planned .status__dot{background:var(--color-blue)}
+.status--partial{background:var(--color-gold-dim);color:var(--color-gold)}
+.status--partial .status__dot{background:var(--color-gold)}
+.status--missing{background:var(--color-orange-dim);color:var(--color-orange)}
+.status--missing .status__dot{background:var(--color-orange)}
+
+/* ── GRIDS ── */
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--space-4)}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-4)}
+@media(max-width:900px){.grid-3{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.grid-2,.grid-3{grid-template-columns:1fr}}
+
+/* ── CARDS ── */
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:var(--space-6);transition:box-shadow .2s,border-color .2s}
+.card:hover{box-shadow:var(--shadow-md);border-color:var(--color-border)}
+.card h3{font-size:var(--text-md);font-weight:600;margin-bottom:var(--space-2);color:var(--color-text)}
+.card p{font-size:var(--text-sm);color:var(--color-text-muted);line-height:1.6}
+.card__icon{font-size:24px;margin-bottom:var(--space-3);width:44px;height:44px;border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center}
+.card__icon--teal{background:var(--color-primary-dim)}
+.card__icon--orange{background:var(--color-orange-dim)}
+.card__icon--purple{background:var(--color-purple-dim)}
+.card__icon--blue{background:var(--color-blue-dim)}
+.card__icon--gold{background:var(--color-gold-dim)}
+.card__tag{display:inline-block;font-size:var(--text-xs);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:var(--space-2);padding:2px 8px;border-radius:var(--radius-sm)}
+.card__tag--orange{background:var(--color-orange-dim);color:var(--color-orange)}
+.card__tag--teal{background:var(--color-primary-dim);color:var(--color-primary)}
+.card__tag--blue{background:var(--color-blue-dim);color:var(--color-blue)}
+.card__tag--purple{background:var(--color-purple-dim);color:var(--color-purple)}
+.card__tag--gold{background:var(--color-gold-dim);color:var(--color-gold)}
+
+/* ── TABLE ── */
+.table-wrap{overflow-x:auto;border-radius:var(--radius-lg);border:1px solid var(--color-border)}
+table{width:100%;border-collapse:collapse}
+thead tr{background:var(--color-surface-2)}
+th{padding:var(--space-3) var(--space-4);text-align:left;font-size:var(--text-xs);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--color-text-muted);border-bottom:1px solid var(--color-divider)}
+td{padding:var(--space-3) var(--space-4);font-size:var(--text-sm);border-bottom:1px solid var(--color-divider);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--color-surface-2)}
+.cost-val{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cost-val--orange{color:var(--color-orange)}
+.cost-val--free{color:var(--color-success)}
+
+/* ── COST CARDS ── */
+.cost-card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:var(--space-6)}
+.cost-card h3{font-size:var(--text-md);font-weight:600;color:var(--color-text);margin-bottom:var(--space-4)}
+.cost-row{display:flex;justify-content:space-between;align-items:center;padding:var(--space-2) 0;border-bottom:1px solid var(--color-divider);font-size:var(--text-sm)}
+.cost-row:last-child{border-bottom:none;padding-top:var(--space-3);margin-top:var(--space-1)}
+.cost-label{color:var(--color-text-muted)}
+.cost-total{font-size:var(--text-md);font-weight:700;color:var(--color-primary)}
+
+/* ── CALLOUT ── */
+.callout{border-radius:var(--radius-lg);padding:var(--space-6);border:1px solid}
+.callout h4{font-size:var(--text-md);font-weight:600;margin-bottom:var(--space-3);color:var(--color-text)}
+.callout p{font-size:var(--text-sm);line-height:1.7;color:var(--color-text-muted)}
+.callout--teal{background:var(--color-primary-dim);border-color:rgba(0,212,170,.2)}
+.callout--teal h4{color:var(--color-primary)}
+.callout--purple{background:var(--color-purple-dim);border-color:rgba(155,127,255,.2)}
+.callout--purple h4{color:var(--color-purple)}
+.callout--orange{background:var(--color-orange-dim);border-color:rgba(255,140,66,.2)}
+.callout--orange h4{color:var(--color-orange)}
+
+/* ── CODE BLOCK ── */
+.code-block{background:rgba(0,0,0,.4);border-radius:var(--radius-md);padding:var(--space-5);overflow-x:auto;margin-top:var(--space-4)}
+pre{font-family:'JetBrains Mono','Fira Code','Courier New',monospace;font-size:var(--text-xs);line-height:1.7;white-space:pre}
+.cmt{color:#5c7070}.kw{color:var(--color-blue)}.fn{color:var(--color-gold)}.str{color:var(--color-success)}.num{color:var(--color-orange)}
+
+/* ── TIER CARDS ── */
+.tier-card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:var(--space-8);position:relative}
+.tier-card--featured{border-color:var(--color-primary);box-shadow:0 0 40px rgba(0,212,170,.15)}
+.tier-card__badge{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--color-primary);color:#000;font-size:var(--text-xs);font-weight:700;letter-spacing:.08em;padding:3px 14px;border-radius:var(--radius-full)}
+.tier-price{font-family:var(--font-display);font-size:var(--text-xl);font-style:italic;color:var(--color-primary);margin:var(--space-2) 0 var(--space-4)}
+.tier-price span{font-size:var(--text-sm);color:var(--color-text-muted);font-style:normal}
+.tier-features{list-style:none;display:flex;flex-direction:column;gap:var(--space-2);margin-bottom:var(--space-6)}
+.tier-features li{display:flex;align-items:flex-start;gap:var(--space-2);font-size:var(--text-sm);color:var(--color-text-muted)}
+.check{color:var(--color-success);flex-shrink:0;font-style:normal}
+.lock{color:var(--color-text-faint);flex-shrink:0}
+.btn-primary{width:100%;padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);background:var(--color-primary);color:#000;font-weight:700;font-size:var(--text-sm);transition:background .15s}
+.btn-primary:hover{background:var(--color-primary-hover)}
+.btn-secondary{width:100%;padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);border:1px solid var(--color-border);color:var(--color-text-muted);font-weight:600;font-size:var(--text-sm);transition:all .15s}
+.btn-secondary:hover{border-color:var(--color-primary);color:var(--color-primary);background:var(--color-primary-dim)}
+
+/* ── SMARTCAST ── */
+.smartcast-card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:var(--space-8)}
+.smartcast-steps{list-style:none;display:flex;flex-direction:column;gap:0}
+.smartcast-steps li{display:flex;gap:var(--space-5);padding:var(--space-5) 0;border-bottom:1px solid var(--color-divider);font-size:var(--text-sm);color:var(--color-text-muted);line-height:1.6;counter-increment:steps}
+.smartcast-steps li:last-child{border-bottom:none}
+.smartcast-steps li::before{content:counter(steps);min-width:28px;height:28px;background:var(--color-purple-dim);color:var(--color-purple);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:var(--text-xs);flex-shrink:0;margin-top:2px}
+.smartcast-steps{counter-reset:steps}
+.smartcast-steps li strong{display:block;color:var(--color-text);font-weight:600;margin-bottom:var(--space-1)}
+
+/* ── DB SCHEMA ── */
+.schema-table{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);margin-bottom:var(--space-4);overflow:hidden}
+.schema-table__header{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-3) var(--space-4);background:var(--color-surface-2);border-bottom:1px solid var(--color-divider)}
+.schema-table__name{font-family:'JetBrains Mono','Fira Code',monospace;font-size:var(--text-sm);font-weight:700;color:var(--color-text)}
+.schema-table__fields{padding:var(--space-2) 0}
+.schema-field{display:grid;grid-template-columns:160px 120px 1fr;gap:var(--space-2);padding:var(--space-2) var(--space-4);font-size:var(--text-xs)}
+.schema-field:hover{background:var(--color-surface-2)}
+.field-name{font-family:'JetBrains Mono','Fira Code',monospace;color:var(--color-text);font-weight:500}
+.field-type{color:var(--color-purple);font-family:'JetBrains Mono','Fira Code',monospace}
+.field-note{color:var(--color-text-faint)}
+
+/* ── TIMELINE ── */
+.timeline{display:flex;flex-direction:column;gap:0}
+.timeline-item{padding:var(--space-6) 0 var(--space-6) var(--space-10);border-left:2px solid var(--color-divider);position:relative;margin-left:var(--space-4)}
+.timeline-item:last-child{border-left-color:transparent}
+.timeline-item::before{content:'';position:absolute;left:-7px;top:var(--space-6);width:12px;height:12px;border-radius:50%;background:var(--color-primary);border:2px solid var(--color-bg)}
+.timeline-item__week{font-size:var(--text-xs);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--color-primary);margin-bottom:var(--space-2)}
+.timeline-item h3{font-size:var(--text-md);font-weight:600;color:var(--color-text);margin-bottom:var(--space-2)}
+.timeline-item>p{font-size:var(--text-sm);color:var(--color-text-muted);margin-bottom:var(--space-3)}
+.timeline-item ul{list-style:none;display:flex;flex-direction:column;gap:var(--space-2)}
+.timeline-item ul li{font-size:var(--text-sm);color:var(--color-text-muted);padding-left:var(--space-4);position:relative}
+.timeline-item ul li::before{content:'→';position:absolute;left:0;color:var(--color-primary);font-weight:700}
+
+/* ── MOBILE ── */
+@media(max-width:768px){
+  .nav__links{display:none}
+  .section-tabs{display:flex}
+  .hero{padding:var(--space-10) 0}
+  .hero h1{font-size:clamp(2rem,8vw,3.5rem)}
+  .panel{padding:var(--space-8) 0 var(--space-12)}
+  .grid-3{grid-template-columns:1fr}
+  .grid-2{grid-template-columns:1fr}
+  .schema-field{grid-template-columns:1fr 1fr}
+  .schema-field .field-note{display:none}
+  .tier-cards-wrap{flex-direction:column}
+}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <div class="container container--wide">
+    <div class="nav__inner">
+      <div class="nav__logo">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-label="REAL SmartScan">
+          <rect width="36" height="36" rx="8" fill="#00d4aa" fill-opacity="0.15"/>
+          <path d="M10 12h10a4 4 0 0 1 0 8H10V12Z" stroke="#00d4aa" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M20 20l5 8" stroke="#00d4aa" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="26" cy="22" r="5" stroke="#9b7fff" stroke-width="2"/>
+          <path d="M29.5 25.5l3 3" stroke="#9b7fff" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span>SmartScan <span style="color:var(--color-primary)">Blueprint</span></span>
+      </div>
+      <div class="nav__links">
+        <a href="#" class="nav-link active" data-tab="current">Current Stack</a>
+        <a href="#" class="nav-link" data-tab="supercharged">Supercharged</a>
+        <a href="#" class="nav-link" data-tab="perplexity">Perplexity API</a>
+        <a href="#" class="nav-link" data-tab="membership">Membership</a>
+        <a href="#" class="nav-link" data-tab="smartcast">SmartCast</a>
+        <a href="#" class="nav-link" data-tab="schema">DB Schema</a>
+        <a href="#" class="nav-link" data-tab="sprint">Sprint Plan</a>
+      </div>
+      <div class="nav__actions">
+        <button class="btn-icon" id="themeToggle" aria-label="Toggle theme">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div class="section-tabs">
+  <button class="tab-btn active" data-tab="current">⬡ Current</button>
+  <button class="tab-btn" data-tab="supercharged">⚡ Supercharged</button>
+  <button class="tab-btn" data-tab="perplexity">🧠 Perplexity API</button>
+  <button class="tab-btn" data-tab="membership">👑 Membership</button>
+  <button class="tab-btn" data-tab="smartcast">📹 SmartCast</button>
+  <button class="tab-btn" data-tab="schema">🗄 DB Schema</button>
+  <button class="tab-btn" data-tab="sprint">🚀 Sprint Plan</button>
+</div>
+
+<section class="hero">
+  <div class="hero__bg"></div>
+  <div class="hero__img"></div>
+  <div class="hero__content container">
+    <div class="hero__eyebrow">Architecture Blueprint · April 2026</div>
+    <h1>REAL SmartScan<br>Full Architecture Report</h1>
+    <p class="hero__sub">What's built today, what needs to be added to make it supercharged, how to monetize with memberships, integrate Perplexity API, and launch the SmartCast infomercial engine.</p>
+    <div class="hero__badges">
+      <span class="badge badge--teal">✓ Vercel Deployed</span>
+      <span class="badge badge--orange">⚡ 3 Serverless APIs</span>
+      <span class="badge badge--purple">✨ GPT-4o-mini</span>
+      <span class="badge badge--blue">🛒 SerpAPI Shopping</span>
+      <span class="badge badge--gold">📈 Deal Score 0–100</span>
+    </div>
+  </div>
+</section>
+
+<!-- PANEL: CURRENT STACK -->
+<div id="panel-current" class="panel active">
+  <div class="container">
+    <div class="panel__header">
+      <h2>Current Architecture — What's Live</h2>
+      <p>Every layer, file, and role of what's actually shipped at real-smartscan.vercel.app right now.</p>
+    </div>
+    <div class="arch-diagram">
+      <div class="arch-layer layer-1">
+        <div class="arch-layer__header">
+          <div class="arch-layer__num">1</div>
+          <div>
+            <div class="arch-layer__title">Frontend — Single HTML File (202KB)</div>
+            <div class="arch-layer__desc">public/index.html — All UI, CSS, and client-side JS in one file. No framework.</div>
+          </div>
+          <span class="status status--live" style="margin-left:auto"><span class="status__dot"></span>Live</span>
+        </div>
+        <div class="arch-nodes">
+          <span class="node node--teal">Search UI</span>
+          <span class="node node--teal">Deal Score Display</span>
+          <span class="node node--teal">Category Filter</span>
+          <span class="node node--teal">Product Cards</span>
+          <span class="node node--teal">Dark Mode Toggle</span>
+          <span class="node node--gray">Admin Panel (UI only)</span>
+          <span class="node node--gray">Prime Elite UI (no auth)</span>
+        </div>
+      </div>
+      <div class="arch-layer layer-2">
+        <div class="arch-layer__header">
+          <div class="arch-layer__num">2</div>
+          <div>
+            <div class="arch-layer__title">API Layer — 3 Vercel Serverless Functions</div>
+            <div class="arch-layer__desc">Node.js runtime, auto-scaled, zero config deploys from GitHub push.</div>
+          </div>
+          <span class="status status--live" style="margin-left:auto"><span class="status__dot"></span>Live</span>
+        </div>
+        <div class="arch-nodes">
+          <span class="node node--orange">/api/search.js → SerpAPI Google Shopping</span>
+          <span class="node node--orange">/api/deals.js → DealNews RSS Feed</span>
+          <span class="node node--orange">/api/explain.js → GPT-4o-mini (OpenAI)</span>
+        </div>
+      </div>
+      <div class="arch-layer layer-3">
+        <div class="arch-layer__header">
+          <div class="arch-layer__num">3</div>
+          <div>
+            <div class="arch-layer__title">Intelligence Layer — Deal Scoring Algorithm</div>
+            <div class="arch-layer__desc">Proprietary 0–100 score computed client-side from 5 weighted signals.</div>
+          </div>
+          <span class="status status--live" style="margin-left:auto"><span class="status__dot"></span>Live</span>
+        </div>
+        <div class="arch-nodes">
+          <span class="node node--purple">Price Position 30%</span>
+          <span class="node node--purple">Shipping Quality 25%</span>
+          <span class="node node--purple">Seller Trust 20%</span>
+          <span class="node node--purple">Stock Status 15%</span>
+          <span class="node node--purple">Coupon Available 10%</span>
+        </div>
+      </div>
+      <div class="arch-layer layer-4">
+        <div class="arch-layer__header">
+          <div class="arch-layer__num">4</div>
+          <div>
+            <div class="arch-layer__title">Data Sources — External APIs Only</div>
+            <div class="arch-layer__desc">No internal database. All data pulled from third-party APIs on every request.</div>
+          </div>
+          <span class="status status--live" style="margin-left:auto"><span class="status__dot"></span>Live</span>
+        </div>
+        <div class="arch-nodes">
+          <span class="node node--blue">SerpAPI Google Shopping</span>
+          <span class="node node--blue">DealNews RSS Feed</span>
+          <span class="node node--blue">OpenAI GPT-4o-mini</span>
+        </div>
+      </div>
+      <div class="arch-layer layer-5">
+        <div class="arch-layer__header">
+          <div class="arch-layer__num">5</div>
+          <div>
+            <div class="arch-layer__title">Deployment — Vercel + GitHub</div>
+            <div class="arch-layer__desc">vercel.json routes, package.json deps, .env API keys. Git push = auto deploy.</div>
+          </div>
+          <span class="status status--live" style="margin-left:auto"><span class="status__dot"></span>Live</span>
+        </div>
+        <div class="arch-nodes">
+          <span class="node node--gold">Vercel Free Tier Hosting</span>
+          <span class="node node--gold">GitHub (BenThingkTangk/real-smartscan)</span>
+          <span class="node node--gold">vercel.json routing rules</span>
+          <span class="node node--gold">.env API keys (SERPAPI, OPENAI)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel__header">
+      <h2>Critical Gaps — What's Missing</h2>
+      <p>The delta between what the UI promises and what the backend actually delivers.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="card__icon card__icon--orange">🔒</div>
+        <span class="card__tag card__tag--orange">CRITICAL</span>
+        <h3>No Authentication</h3>
+        <p>Admin panel and Prime Elite membership exist in UI only. No login, no JWT, no session. Anyone sees everything.</p>
+      </div>
+      <div class="card">
+        <div class="card__icon card__icon--orange">🗄</div>
+        <span class="card__tag card__tag--orange">CRITICAL</span>
+        <h3>No Database</h3>
+        <p>Zero data persistence. No user accounts, no saved searches, no price history, no subscription records. Resets on refresh.</p>
+      </div>
+      <div class="card">
+        <div class="card__icon card__icon--orange">💳</div>
+        <span class="card__tag card__tag--orange">CRITICAL</span>
+        <h3>No Payments</h3>
+        <p>Stripe is not wired. No checkout, no subscription webhooks, no billing portal. The membership UI is cosmetic only.</p>
+      </div>
+      <div class="card">
+        <div class="card__icon card__icon--blue">📈</div>
+        <span class="card__tag card__tag--blue">HIGH</span>
+        <h3>No Price History</h3>
+        <p>No historical price tracking means users can't know if today's "deal" is actually good. Need 90-day charts.</p>
+      </div>
+      <div class="card">
+        <div class="card__icon card__icon--blue">🔔</div>
+        <span class="card__tag card__tag--blue">HIGH</span>
+        <h3>No Push Alerts</h3>
+        <p>No email or push notifications for price drops. Users have no reason to return unless they manually re-search.</p>
+      </div>
+      <div class="card">
+        <div class="card__icon card__icon--purple">📹</div>
+        <span class="card__tag card__tag--purple">ADD</span>
+        <h3>No SmartCast Engine</h3>
+        <p>The infomercial broadcast engine for innovators like io2-water doesn't exist. This is a major traffic + revenue driver.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL: SUPERCHARGED -->
+<div id="panel-supercharged" class="panel">
+  <div class="container">
+    <div class="panel__header">
+      <h2>Supercharged Architecture</h2>
+      <p>The full production stack to make SmartScan look and feel like Google Shopping — but smarter, with AI-powered intelligence layered over every result.</p>
+    </div>
+    <div class="arch-diagram">
+      <div class="arch-layer layer-1">
+        <div class="arch-layer__header">
+          <div class="arch-layer__num">1</div>
+          <div>
+            <div class="arch-layer__title">Frontend — Next.js 14 App Router + Tailwind</div>
+            <div class="arch-layer__desc">Replace single HTML file. Server components for SEO, client components for interactivity. Same Vercel deployment.</div>
+          </div>
+          <span class="status status--planned" style="margin-left:auto"><span class="status__dot"></span>Week 8</span>
+        </div>
+        <div class="arch-nodes">
+          <span class="node node--teal">Next.js 14 App Router</span>
+          <span class="node node--teal">Tailwind CSS v4</span>
+          <span class="node node--teal">Recharts (price history)</span>
+          <span class="node node--teal">Framer Motion</span>
+          <span class="node node--teal">React Query</span>
+          <span class="node node--teal">PWA + Push Notifications</span>
+          <span class="node node--teal">SmartCast Video Player</span>
+        </div>
+      </div>
+      <div class="arch-layer layer-2">
+        <div class="arch-layer__header">
+          <div class="arch-layer__num">2</div>
+          <div>
+            <div class="arch-layer__title">API Layer — 10 Serverless Functions</div>
+            <div class="arch-layer__desc">Keep existing 3 functions, add 7 new covering auth, payments, notifications, intelligence, and SmartCast.</div>
+          </div>
+          <span class="status status--planned" style="margin-left:auto"><span class="status__dot"></span>Expand</span>
+        </div>
+        <div class="arch-nodes">
+          <span class="node node--orange">/api/search.js (keep)</span>
+          <span class="node node--orange">/api/deals.js (keep)</span>
+          <span class="node node--orange">/api/explain.js (upgrade)</span>
+          <span class="node node--orange">/api/auth/* (new)</span>
+          <span class="node node--orange">/api/stripe/webhook (new)</span>
+          <span class="node node--orange">/api/price-history (new)</span>
+          <span class="node node--orange">/api/alerts (new)</span>
+          <span class="node node--orange">/api/smartcast/* (new)</span>
+          <span class="node node--orange">/api/intelligence (new)</span>
+        </div>
+      </div>
+      <div class="arch-layer layer-3">
+        <div class="arch-layer__header">
+          <div class="arch-layer__num">3</div>
+          <div>
+            <div class="arch-layer__title">Intelligence Layer — Perplexity Sonar Pro + GPT-4o-mini</div>
+            <div class="arch-layer__desc">Dual-AI stack. GPT-4o-mini for explanations. Perplexity Sonar Pro for real-time web intelligence gated behind Prime Elite.</div>
+          </div>
+          <span class="status status--planned" style="margin-left:auto"><span class="status__dot"></span>Week 3-4</span>
+        </div>
+        <div class="arch-nodes">
+          <span class="node node--purple">Perplexity Sonar Pro (price trends + Reddit sentiment)</span>
+          <span class="node node--purple">Perplexity Sonar (deal research)</span>
+          <span class="node node--purple">GPT-4o-mini (explanations)</span>
+          <span class="node node--purple">Deal Score v2 (10 signals)</span>
+          <span class="node node--purple">SmartCast AI Claim Verifier</span>
+        </div>
+      </div>
+      <div class="arch-layer layer-4">
+        <div class="arch-layer__header">
+          <div class="arch-layer__num">4</div>
+          <div>
+            <div class="arch-layer__title">Data Layer — Supabase + Upstash Redis + R2</div>
+            <div class="arch-layer__desc">Persistent database, 5-minute cache layer, video storage, and expanded data sources.</div>
+          </div>
+          <span class="status status--planned" style="margin-left:auto"><span class="status__dot"></span>Week 1-2</span>
+        </div>
+        <div class="arch-nodes">
+          <span class="node node--blue">Supabase PostgreSQL</span>
+          <span class="node node--blue">Supabase Auth (RLS)</span>
+          <span class="node node--blue">Supabase Realtime</span>
+          <span class="node node--blue">Upstash Redis (5min cache)</span>
+          <span class="node node--blue">Cloudflare R2 (video)</span>
+          <span class="node node--blue">SerpAPI + Perplexity Sonar</span>
+        </div>
+      </div>
+      <div class="arch-layer layer-5">
+        <div class="arch-layer__header">
+          <div class="arch-layer__num">5</div>
+          <div>
+            <div class="arch-layer__title">Revenue + Engagement Layer</div>
+            <div class="arch-layer__desc">Stripe subscriptions, Resend email alerts, Web Push price-drop notifications, and analytics.</div>
+          </div>
+          <span class="status status--planned" style="margin-left:auto"><span class="status__dot"></span>Week 1-5</span>
+        </div>
+        <div class="arch-nodes">
+          <span class="node node--gold">Stripe Billing + Webhooks</span>
+          <span class="node node--gold">Resend (email alerts)</span>
+          <span class="node node--gold">Web Push (price drops)</span>
+          <span class="node node--gold">PostHog Analytics</span>
+          <span class="node node--gold">Sentry Error Tracking</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel__header"><h2>Current vs. Supercharged</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Layer</th><th>Current</th><th>Supercharged</th><th>Priority</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Framework</strong></td><td><span class="status status--partial"><span class="status__dot"></span>Single HTML</span></td><td>Next.js 14 + Tailwind</td><td><span class="badge badge--orange">High</span></td></tr>
+          <tr><td><strong>Auth</strong></td><td><span class="status status--missing"><span class="status__dot"></span>None</span></td><td>Supabase Auth + RLS</td><td><span class="badge badge--orange">Critical</span></td></tr>
+          <tr><td><strong>Database</strong></td><td><span class="status status--missing"><span class="status__dot"></span>None</span></td><td>Supabase PostgreSQL</td><td><span class="badge badge--orange">Critical</span></td></tr>
+          <tr><td><strong>Payments</strong></td><td><span class="status status--missing"><span class="status__dot"></span>None</span></td><td>Stripe Subscriptions</td><td><span class="badge badge--orange">Critical</span></td></tr>
+          <tr><td><strong>AI Intelligence</strong></td><td><span class="status status--partial"><span class="status__dot"></span>GPT-4o-mini only</span></td><td>GPT-4o-mini + Perplexity Sonar Pro</td><td><span class="badge badge--teal">High</span></td></tr>
+          <tr><td><strong>Caching</strong></td><td><span class="status status--missing"><span class="status__dot"></span>None</span></td><td>Upstash Redis (60% cost reduction)</td><td><span class="badge badge--teal">High</span></td></tr>
+          <tr><td><strong>Price History</strong></td><td><span class="status status--missing"><span class="status__dot"></span>None</span></td><td>Supabase + nightly cron</td><td><span class="badge badge--blue">Medium</span></td></tr>
+          <tr><td><strong>Alerts</strong></td><td><span class="status status--missing"><span class="status__dot"></span>None</span></td><td>Resend email + Web Push</td><td><span class="badge badge--blue">Medium</span></td></tr>
+          <tr><td><strong>Video/SmartCast</strong></td><td><span class="status status--missing"><span class="status__dot"></span>None</span></td><td>Cloudflare R2 + Stream</td><td><span class="badge badge--purple">Add</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL: PERPLEXITY API -->
+<div id="panel-perplexity" class="panel">
+  <div class="container">
+    <div class="panel__header">
+      <h2>Perplexity API — Yes, 100%</h2>
+      <p>Perplexity Sonar replaces expensive SerpAPI intelligence queries AND saves money. Here's the exact play and what it unlocks.</p>
+    </div>
+    <div class="grid-2" style="margin-bottom:var(--space-10)">
+      <div class="cost-card">
+        <h3 style="margin-bottom:var(--space-4);font-family:var(--font-display)">Current API Costs / 1K Users</h3>
+        <div class="cost-row"><span class="cost-label">SerpAPI (1,000 calls/mo)</span><span class="cost-val cost-val--orange">$25.00</span></div>
+        <div class="cost-row"><span class="cost-label">OpenAI GPT-4o-mini</span><span class="cost-val cost-val--orange">~$3.00</span></div>
+        <div class="cost-row"><span class="cost-label">Vercel (free tier)</span><span class="cost-val cost-val--free">$0.00</span></div>
+        <div class="cost-row"><span class="cost-label"><strong>Total / 1K users</strong></span><span class="cost-val cost-total">~$28/mo</span></div>
+      </div>
+      <div class="cost-card">
+        <h3 style="margin-bottom:var(--space-4);font-family:var(--font-display)">Supercharged API Costs / 1K Users</h3>
+        <div class="cost-row"><span class="cost-label">SerpAPI (structured prices)</span><span class="cost-val cost-val--orange">$25.00</span></div>
+        <div class="cost-row"><span class="cost-label">Perplexity Sonar Pro (intelligence)</span><span class="cost-val" style="color:var(--color-success)">$5.00</span></div>
+        <div class="cost-row"><span class="cost-label">Redis cache (reduces API calls 60%)</span><span class="cost-val" style="color:var(--color-success)">−$12.00</span></div>
+        <div class="cost-row"><span class="cost-label">Supabase (free tier)</span><span class="cost-val cost-val--free">$0.00</span></div>
+        <div class="cost-row"><span class="cost-label"><strong>Total / 1K users</strong></span><span class="cost-val cost-total">~$18/mo</span></div>
+      </div>
+    </div>
+    <div class="callout callout--teal">
+      <h4>💡 The Hybrid Intelligence Model</h4>
+      <p><strong>SerpAPI gives you structured live prices</strong> (the "what" and "how much"). <strong>Perplexity Sonar gives you context</strong> — WHY this deal is good, WHEN to buy, community Reddit sentiment, 90-day price trend narrative, and alternatives. Gate Sonar behind Prime Elite membership so free users get prices, Prime users get intelligence. That's the subscription hook.</p>
+    </div>
+    <div class="panel__header" style="margin-top:var(--space-10)"><h2>What Perplexity Sonar Unlocks</h2></div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="card__icon card__icon--teal">📈</div>
+        <span class="card__tag card__tag--teal">Prime Only</span>
+        <h3>90-Day Price Intelligence</h3>
+        <p>Sonar queries the live web to surface price trend narratives — "This GPU has been $50 cheaper 3x in the last 90 days. Wait 2 weeks." No static database needed.</p>
+      </div>
+      <div class="card">
+        <div class="card__icon card__icon--purple">💬</div>
+        <span class="card__tag card__tag--purple">Prime Only</span>
+        <h3>Reddit Sentiment Scan</h3>
+        <p>Real-time sentiment from r/frugal, r/deals, r/buildapc — "Reddit is currently 87% positive on this product in the last 7 days." Live, not cached.</p>
+      </div>
+      <div class="card">
+        <div class="card__icon card__icon--blue">🔀</div>
+        <span class="card__tag card__tag--blue">Prime Only</span>
+        <h3>Alternatives Intelligence</h3>
+        <p>Sonar finds better-value alternatives from across the web — not just the search result you asked for. "Users comparing this also looked at these 3."</p>
+      </div>
+      <div class="card">
+        <div class="card__icon card__icon--orange">🛡</div>
+        <span class="card__tag card__tag--orange">Free + Prime</span>
+        <h3>Seller Trust Verification</h3>
+        <p>Sonar cross-references seller reputation against Trustpilot, BBB, and review aggregators in real time — beyond just the Amazon star rating.</p>
+      </div>
+      <div class="card">
+        <div class="card__icon card__icon--teal">📹</div>
+        <span class="card__tag card__tag--teal">SmartCast</span>
+        <h3>Product Claim Verifier</h3>
+        <p>When an innovator submits a SmartCast video, Sonar verifies their product claims against live web sources. Assigns a Credibility Score (0–100).</p>
+      </div>
+      <div class="card">
+        <div class="card__icon card__icon--gold">🔔</div>
+        <span class="card__tag card__tag--gold">Prime Only</span>
+        <h3>Smart Alert Triggers</h3>
+        <p>Instead of simple price thresholds, Sonar monitors context changes — new competitor launches, recall notices, seasonal cycles — and triggers alerts intelligently.</p>
+      </div>
+    </div>
+    <div class="callout callout--purple" style="margin-top:var(--space-10)">
+      <h4>Sample: /api/intelligence.js — Perplexity Sonar Integration</h4>
+      <div class="code-block">
+        <pre><span class="cmt">// /api/intelligence.js — Perplexity Sonar Pro, gated behind Prime tier</span>
+<span class="kw">export default async function</span> <span class="fn">handler</span>(req, res) {
+  <span class="kw">const</span> { product, priceUSD, tier } = req.body;
+  <span class="kw">if</span> (tier !== <span class="str">'prime'</span>) <span class="kw">return</span> res.json({ upgrade: <span class="kw">true</span> });
+
+  <span class="kw">const</span> response = <span class="kw">await</span> fetch(<span class="str">'https://api.perplexity.ai/chat/completions'</span>, {
+    method: <span class="str">'POST'</span>,
+    headers: { Authorization: <span class="str">`Bearer ${process.env.PERPLEXITY_API_KEY}`</span>,
+               <span class="str">'Content-Type'</span>: <span class="str">'application/json'</span> },
+    body: JSON.stringify({
+      model: <span class="str">'sonar-pro'</span>,
+      messages: [{ role: <span class="str">'user'</span>,
+        content: <span class="str">`Research "${product}" at $${priceUSD}. Return:
+        90-day price trend, Reddit sentiment (%), 3 better alternatives,
+        best time to buy. Use real data from the web.`</span>
+      }],
+      search_recency_filter: <span class="str">'month'</span>
+    })
+  });
+  <span class="kw">const</span> data = <span class="kw">await</span> response.json();
+  res.json({ intelligence: data.choices[<span class="num">0</span>].message.content,
+             citations: data.citations });
+}</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL: MEMBERSHIP -->
+<div id="panel-membership" class="panel">
+  <div class="container">
+    <div class="panel__header">
+      <h2>Membership Model</h2>
+      <p>How to get people hooked, subscribed, and keep your API costs covered at scale. Perplexity intelligence is the upgrade that sells itself.</p>
+    </div>
+    <div class="grid-3">
+      <div class="tier-card">
+        <h3 style="font-family:var(--font-display);font-size:var(--text-lg)">Free Scout</h3>
+        <div class="tier-price">$0 <span>/ month</span></div>
+        <p style="font-size:var(--text-sm);color:var(--color-text-muted);margin-bottom:var(--space-4)">The hook. Enough value to build habit, intelligence behind the paywall.</p>
+        <ul class="tier-features">
+          <li><span class="check">✓</span> Google Shopping search (10/day)</li>
+          <li><span class="check">✓</span> Deal Score 0–100</li>
+          <li><span class="check">✓</span> Basic GPT-4o-mini explanation</li>
+          <li><span class="check">✓</span> DealNews hot deals feed</li>
+          <li><span class="check">✓</span> SmartCast viewing (read-only)</li>
+          <li><span class="lock">🔒</span> Price history charts</li>
+          <li><span class="lock">🔒</span> Perplexity intelligence</li>
+          <li><span class="lock">🔒</span> Price drop alerts</li>
+          <li><span class="lock">🔒</span> Reddit sentiment</li>
+        </ul>
+        <button class="btn-secondary">Get Started Free</button>
+      </div>
+      <div class="tier-card tier-card--featured">
+        <div class="tier-card__badge">BEST VALUE</div>
+        <h3 style="font-family:var(--font-display);font-size:var(--text-lg);color:var(--color-primary)">Prime Elite</h3>
+        <div class="tier-price">$9.99 <span>/ month</span></div>
+        <p style="font-size:var(--text-sm);color:var(--color-text-muted);margin-bottom:var(--space-4)">The bread and butter. 1,400 subscribers = $13,986/mo covering all API costs.</p>
+        <ul class="tier-features">
+          <li><span class="check">✓</span> Unlimited searches</li>
+          <li><span class="check">✓</span> Everything in Free</li>
+          <li><span class="check">✓</span> <strong>Perplexity Sonar intelligence</strong></li>
+          <li><span class="check">✓</span> 90-day price history charts</li>
+          <li><span class="check">✓</span> Price drop alerts (email + push)</li>
+          <li><span class="check">✓</span> Reddit sentiment analysis</li>
+          <li><span class="check">✓</span> Alternative product finder</li>
+          <li><span class="check">✓</span> Best time to buy predictions</li>
+          <li><span class="check">✓</span> SmartCast submissions (2/mo)</li>
+        </ul>
+        <button class="btn-primary">Start Prime Elite</button>
+      </div>
+      <div class="tier-card">
+        <h3 style="font-family:var(--font-display);font-size:var(--text-lg)">SmartCast Pro</h3>
+        <div class="tier-price">$49 <span>/ month</span></div>
+        <p style="font-size:var(--text-sm);color:var(--color-text-muted);margin-bottom:var(--space-4)">For innovators and brands. Like io2-water — broadcast products, drive traffic, build audience.</p>
+        <ul class="tier-features">
+          <li><span class="check">✓</span> Everything in Prime Elite</li>
+          <li><span class="check">✓</span> Unlimited SmartCast uploads</li>
+          <li><span class="check">✓</span> Featured placement in feed</li>
+          <li><span class="check">✓</span> AI product claim verifier</li>
+          <li><span class="check">✓</span> Analytics dashboard</li>
+          <li><span class="check">✓</span> Priority indexing</li>
+          <li><span class="check">✓</span> Custom product page</li>
+        </ul>
+        <button class="btn-secondary">Launch Your Product</button>
+      </div>
+    </div>
+    <div class="callout callout--teal" style="margin-top:var(--space-10)">
+      <h4>📊 Break-Even Math at Scale</h4>
+      <p>At 1M monthly searches, total API cost ≈ $250 (SerpAPI) + $50 (Perplexity) + $20 (OpenAI), reduced 60% by Redis caching = <strong>~$128/mo net</strong>. You need only <strong>13 Prime Elite subscribers</strong> to cover costs at 1M searches/month. Every subscriber after that is profit. 98% net margin at scale.</p>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL: SMARTCAST -->
+<div id="panel-smartcast" class="panel">
+  <div class="container">
+    <div class="panel__header">
+      <h2>SmartCast — The Infomercial Engine</h2>
+      <p>QVC meets Product Hunt. Let innovators like io2-water broadcast products to a deal-hungry audience. Drives organic traffic, SmartCast Pro subscriptions, and makes the site a destination — not just a search tool.</p>
+    </div>
+    <div class="smartcast-card">
+      <div style="display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-6)">
+        <div style="width:48px;height:48px;border-radius:var(--radius-lg);background:var(--color-purple-dim);display:flex;align-items:center;justify-content:center;font-size:24px">📹</div>
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:var(--text-lg)">How SmartCast Works — End to End</h3>
+          <p style="font-size:var(--text-sm);color:var(--color-text-muted)">From innovator submission to audience discovery</p>
+        </div>
+      </div>
+      <ol class="smartcast-steps">
+        <li><strong>Innovator Submits</strong>A brand or inventor (like io2-water, Thingk Tangk) uploads a 60–120 second product video + product details form. SmartCast Pro tier required for unlimited uploads. Free/Prime users get 2/month.</li>
+        <li><strong>Perplexity Sonar Verifies</strong>Our AI runs product claims through Sonar Pro — cross-referencing against live web sources, patent databases, competitor products, and media coverage. Assigns a Credibility Score (0–100). Flags unsubstantiated claims.</li>
+        <li><strong>Editorial Queue Review</strong>High-credibility submissions auto-publish. Medium-score items go to admin review queue. Low scores get feedback returned to submitter with specific fixes required.</li>
+        <li><strong>Live in the SmartCast Feed</strong>Approved videos appear in the public SmartCast feed — discoverable by category, deal score, credibility score, and trending rank. Embedded video player with purchase link, price comparison overlay, and share button.</li>
+        <li><strong>Audience Engagement Loop</strong>Viewers save products to watchlist, set price alerts, share via social, or click through to buy. SmartCast Pro submitters see analytics: views, clicks, conversions, geographic reach — driving subscription retention.</li>
+        <li><strong>SEO Traffic Flywheel</strong>Each SmartCast video gets its own page: /smartcast/[product-slug]. io2-water gets real-smartscan.com/smartcast/io2-water. Backlinks from their site drive your domain authority. Product name searches surface on Google.</li>
+      </ol>
+    </div>
+    <div class="grid-3" style="margin-top:var(--space-8)">
+      <div class="card">
+        <div class="card__icon card__icon--purple">☁</div>
+        <h3>Video Infrastructure</h3>
+        <p>Cloudflare R2 for storage ($0.015/GB), Cloudflare Stream for adaptive HLS playback. Global CDN means zero buffering worldwide at any scale.</p>
+      </div>
+      <div class="card">
+        <div class="card__icon card__icon--teal">🛡</div>
+        <h3>AI Claim Verifier</h3>
+        <p>Perplexity Sonar scans each submission against scientific papers, patent filings, and media coverage. "io2-water's hydrogen claims verified against 3 peer-reviewed studies."</p>
+      </div>
+      <div class="card">
+        <div class="card__icon card__icon--gold">📊</div>
+        <h3>Broadcaster Analytics</h3>
+        <p>SmartCast Pro dashboard: views, engagement rate, click-through to purchase, geographic reach, and A/B test results for video thumbnails. Justifies the $49/mo subscription.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL: DB SCHEMA -->
+<div id="panel-schema" class="panel">
+  <div class="container">
+    <div class="panel__header">
+      <h2>Database Schema — Supabase PostgreSQL</h2>
+      <p>All tables with Row-Level Security. Built for membership gating, price history, alerts, and SmartCast in one unified schema.</p>
+    </div>
+    <div class="grid-2">
+      <div>
+        <div class="schema-table">
+          <div class="schema-table__header"><span style="color:var(--color-primary)">👤</span><span class="schema-table__name">users</span></div>
+          <div class="schema-table__fields">
+            <div class="schema-field"><span class="field-name">id</span><span class="field-type">uuid PK</span><span class="field-note">Supabase Auth UID</span></div>
+            <div class="schema-field"><span class="field-name">email</span><span class="field-type">text</span><span class="field-note">unique, not null</span></div>
+            <div class="schema-field"><span class="field-name">tier</span><span class="field-type">text</span><span class="field-note">'free' | 'prime' | 'pro'</span></div>
+            <div class="schema-field"><span class="field-name">stripe_customer_id</span><span class="field-type">text</span><span class="field-note">Stripe CID</span></div>
+            <div class="schema-field"><span class="field-name">stripe_subscription_id</span><span class="field-type">text</span><span class="field-note">active sub ID</span></div>
+            <div class="schema-field"><span class="field-name">subscription_status</span><span class="field-type">text</span><span class="field-note">'active' | 'canceled'</span></div>
+            <div class="schema-field"><span class="field-name">searches_today</span><span class="field-type">int</span><span class="field-note">rate limiting free tier</span></div>
+            <div class="schema-field"><span class="field-name">created_at</span><span class="field-type">timestamptz</span><span class="field-note">default now()</span></div>
+          </div>
+        </div>
+        <div class="schema-table">
+          <div class="schema-table__header"><span style="color:var(--color-gold)">🔔</span><span class="schema-table__name">price_alerts</span></div>
+          <div class="schema-table__fields">
+            <div class="schema-field"><span class="field-name">id</span><span class="field-type">uuid PK</span></div>
+            <div class="schema-field"><span class="field-name">user_id</span><span class="field-type">uuid FK</span><span class="field-note">→ users.id</span></div>
+            <div class="schema-field"><span class="field-name">product_name</span><span class="field-type">text</span></div>
+            <div class="schema-field"><span class="field-name">target_price</span><span class="field-type">numeric</span></div>
+            <div class="schema-field"><span class="field-name">current_price</span><span class="field-type">numeric</span></div>
+            <div class="schema-field"><span class="field-name">product_url</span><span class="field-type">text</span></div>
+            <div class="schema-field"><span class="field-name">alert_type</span><span class="field-type">text</span><span class="field-note">'email' | 'push'</span></div>
+            <div class="schema-field"><span class="field-name">is_active</span><span class="field-type">boolean</span></div>
+            <div class="schema-field"><span class="field-name">triggered_at</span><span class="field-type">timestamptz</span></div>
+          </div>
+        </div>
+        <div class="schema-table">
+          <div class="schema-table__header"><span style="color:var(--color-blue)">📈</span><span class="schema-table__name">price_history</span></div>
+          <div class="schema-table__fields">
+            <div class="schema-field"><span class="field-name">id</span><span class="field-type">bigint PK</span></div>
+            <div class="schema-field"><span class="field-name">product_id</span><span class="field-type">text</span><span class="field-note">SerpAPI product ID</span></div>
+            <div class="schema-field"><span class="field-name">price_usd</span><span class="field-type">numeric</span></div>
+            <div class="schema-field"><span class="field-name">source</span><span class="field-type">text</span><span class="field-note">Amazon / BestBuy / etc</span></div>
+            <div class="schema-field"><span class="field-name">deal_score</span><span class="field-type">int</span></div>
+            <div class="schema-field"><span class="field-name">captured_at</span><span class="field-type">timestamptz</span><span class="field-note">nightly cron job</span></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="schema-table">
+          <div class="schema-table__header"><span style="color:var(--color-purple)">📹</span><span class="schema-table__name">smartcast_submissions</span></div>
+          <div class="schema-table__fields">
+            <div class="schema-field"><span class="field-name">id</span><span class="field-type">uuid PK</span></div>
+            <div class="schema-field"><span class="field-name">user_id</span><span class="field-type">uuid FK</span><span class="field-note">→ users.id</span></div>
+            <div class="schema-field"><span class="field-name">product_name</span><span class="field-type">text</span></div>
+            <div class="schema-field"><span class="field-name">product_url</span><span class="field-type">text</span></div>
+            <div class="schema-field"><span class="field-name">price_usd</span><span class="field-type">numeric</span></div>
+            <div class="schema-field"><span class="field-name">video_url</span><span class="field-type">text</span><span class="field-note">Cloudflare R2</span></div>
+            <div class="schema-field"><span class="field-name">thumbnail_url</span><span class="field-type">text</span></div>
+            <div class="schema-field"><span class="field-name">claims_text</span><span class="field-type">text</span></div>
+            <div class="schema-field"><span class="field-name">credibility_score</span><span class="field-type">int</span><span class="field-note">Perplexity Sonar verified</span></div>
+            <div class="schema-field"><span class="field-name">sonar_analysis</span><span class="field-type">jsonb</span></div>
+            <div class="schema-field"><span class="field-name">status</span><span class="field-type">text</span><span class="field-note">'pending' | 'live' | 'rejected'</span></div>
+            <div class="schema-field"><span class="field-name">views</span><span class="field-type">int</span><span class="field-note">default 0</span></div>
+            <div class="schema-field"><span class="field-name">created_at</span><span class="field-type">timestamptz</span></div>
+          </div>
+        </div>
+        <div class="schema-table">
+          <div class="schema-table__header"><span style="color:var(--color-orange)">🔖</span><span class="schema-table__name">saved_products</span></div>
+          <div class="schema-table__fields">
+            <div class="schema-field"><span class="field-name">id</span><span class="field-type">uuid PK</span></div>
+            <div class="schema-field"><span class="field-name">user_id</span><span class="field-type">uuid FK</span></div>
+            <div class="schema-field"><span class="field-name">product_name</span><span class="field-type">text</span></div>
+            <div class="schema-field"><span class="field-name">product_data</span><span class="field-type">jsonb</span><span class="field-note">full SerpAPI result</span></div>
+            <div class="schema-field"><span class="field-name">deal_score</span><span class="field-type">int</span></div>
+            <div class="schema-field"><span class="field-name">saved_at</span><span class="field-type">timestamptz</span></div>
+          </div>
+        </div>
+        <div class="schema-table">
+          <div class="schema-table__header"><span style="color:var(--color-success)">💳</span><span class="schema-table__name">stripe_events</span></div>
+          <div class="schema-table__fields">
+            <div class="schema-field"><span class="field-name">id</span><span class="field-type">text PK</span><span class="field-note">Stripe event ID</span></div>
+            <div class="schema-field"><span class="field-name">type</span><span class="field-type">text</span><span class="field-note">checkout.session.completed</span></div>
+            <div class="schema-field"><span class="field-name">user_id</span><span class="field-type">uuid FK</span></div>
+            <div class="schema-field"><span class="field-name">payload</span><span class="field-type">jsonb</span></div>
+            <div class="schema-field"><span class="field-name">processed_at</span><span class="field-type">timestamptz</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL: SPRINT PLAN -->
+<div id="panel-sprint" class="panel">
+  <div class="container">
+    <div class="panel__header">
+      <h2>8-Week Sprint Plan</h2>
+      <p>Fastest path from prototype to revenue. Each sprint ships something real that users can use and pay for.</p>
+    </div>
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-item__week">Week 1–2 · Foundation</div>
+        <h3>Auth + Database + Stripe Checkout</h3>
+        <p>Critical infrastructure sprint. Nothing else matters until real users can sign up and pay.</p>
+        <ul>
+          <li>Supabase project setup + PostgreSQL schema migration (all tables)</li>
+          <li>Supabase Auth — email/password + Google OAuth</li>
+          <li>Stripe Checkout wired to Prime Elite ($9.99) and SmartCast Pro ($49)</li>
+          <li>Stripe webhook: customer.subscription.updated → update users.tier in DB</li>
+          <li>Row-Level Security: free users = 10 results/day, prime = unlimited</li>
+          <li>All still on Vercel, same domain, zero migration required</li>
+        </ul>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-item__week">Week 3–4 · Intelligence</div>
+        <h3>Perplexity Sonar + Redis Caching</h3>
+        <p>Add the intelligence layer that makes Prime Elite worth $9.99/month.</p>
+        <ul>
+          <li>Perplexity Sonar Pro API key + /api/intelligence.js endpoint</li>
+          <li>Gate Sonar responses behind tier === 'prime' check server-side</li>
+          <li>Upstash Redis: 5-minute cache on SerpAPI results (60% API cost reduction)</li>
+          <li>Deal Score v2: expand from 5 to 10 signals (add recency, review count, return policy)</li>
+          <li>Prime UI: intelligence panel on product cards (sentiment, trend, alternatives)</li>
+          <li>A/B test: "Unlock with Prime" teaser to free users on every intelligence panel</li>
+        </ul>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-item__week">Week 5 · Retention</div>
+        <h3>90-Day Price Charts + Price Drop Alerts</h3>
+        <p>Give users a reason to come back every day and share with friends.</p>
+        <ul>
+          <li>Vercel Cron Job: nightly price capture → price_history table</li>
+          <li>Recharts price history component (90-day line chart on product detail)</li>
+          <li>Price alert creation UI (Prime only): set target price → stored in price_alerts</li>
+          <li>Resend email: trigger when current_price ≤ target_price</li>
+          <li>Web Push: service worker + subscription → push notification on price drop</li>
+        </ul>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-item__week">Week 6–7 · SmartCast</div>
+        <h3>Infomercial Engine + io2-water Pilot</h3>
+        <p>Launch SmartCast with io2-water as first featured broadcast. Proves the concept, drives traffic.</p>
+        <ul>
+          <li>Cloudflare R2 bucket + signed upload URLs for video files</li>
+          <li>Submission form: video upload + product details + claims text</li>
+          <li>Perplexity Sonar claim verifier → credibility_score auto-calculated</li>
+          <li>Admin review queue: approve/reject/request-changes interface</li>
+          <li>SmartCast feed: filterable by category, credibility, trending</li>
+          <li>/smartcast/[slug] — SEO-optimized individual product pages</li>
+          <li>Pilot: onboard io2-water on SmartCast Pro, publish as first featured broadcast</li>
+        </ul>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-item__week">Week 8 · Growth</div>
+        <h3>Next.js Migration + SEO + Growth Loops</h3>
+        <p>Migrate from single HTML to Next.js for SEO, performance, and component velocity.</p>
+        <ul>
+          <li>Next.js 14 App Router migration — same Vercel deployment, same URLs</li>
+          <li>Server-side rendering for product pages → Google indexing at scale</li>
+          <li>OpenGraph meta tags for every product + SmartCast page (social sharing)</li>
+          <li>PostHog: funnel from search → deal score → upgrade prompt → subscribe</li>
+          <li>Referral system: Prime users get 1 month free per referred paying subscriber</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout callout--orange" style="margin-top:var(--space-10)">
+      <h4>🎯 Revenue Target: $10K MRR by Week 12</h4>
+      <p>1,000 Prime Elite subscribers ($9,990/mo) + 2 SmartCast Pro clients ($98/mo) = <strong>$10,088 MRR</strong>. API costs at that volume with Redis caching = ~$180/mo. Net margin: <strong>98%</strong>. Build auth → ship Perplexity layer → launch SmartCast. In that order.</p>
+    </div>
+    <div class="panel__header" style="margin-top:var(--space-12)"><h2>Full Tech Stack Reference</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Category</th><th>Tool</th><th>Role</th><th>Cost</th></tr></thead>
+        <tbody>
+          <tr><td>Frontend</td><td>Next.js 14</td><td>App framework, SSR, routing</td><td class="cost-val cost-val--free">Free</td></tr>
+          <tr><td>Styling</td><td>Tailwind CSS v4</td><td>Utility CSS, responsive design</td><td class="cost-val cost-val--free">Free</td></tr>
+          <tr><td>Hosting</td><td>Vercel</td><td>Deploy, edge functions, CDN</td><td class="cost-val">Free → $20/mo</td></tr>
+          <tr><td>Database</td><td>Supabase</td><td>PostgreSQL, Auth, Realtime, RLS</td><td class="cost-val">Free → $25/mo</td></tr>
+          <tr><td>Cache</td><td>Upstash Redis</td><td>API response caching (5 min TTL)</td><td class="cost-val">Free → $10/mo</td></tr>
+          <tr><td>Shopping API</td><td>SerpAPI</td><td>Google Shopping live prices</td><td class="cost-val cost-val--orange">$50/mo</td></tr>
+          <tr><td>AI Intelligence</td><td>Perplexity Sonar Pro</td><td>Price trends, Reddit sentiment, alternatives</td><td class="cost-val cost-val--orange">$5–20/mo</td></tr>
+          <tr><td>AI Explanations</td><td>OpenAI GPT-4o-mini</td><td>Deal explanation summaries</td><td class="cost-val cost-val--orange">$3–10/mo</td></tr>
+          <tr><td>Payments</td><td>Stripe</td><td>Subscriptions, webhooks, billing</td><td class="cost-val cost-val--orange">2.9% + 30¢</td></tr>
+          <tr><td>Email</td><td>Resend</td><td>Price alert emails, transactional</td><td class="cost-val">Free → $20/mo</td></tr>
+          <tr><td>Video Storage</td><td>Cloudflare R2</td><td>SmartCast video files</td><td class="cost-val cost-val--orange">$0.015/GB</td></tr>
+          <tr><td>Video Delivery</td><td>Cloudflare Stream</td><td>HLS adaptive streaming</td><td class="cost-val cost-val--orange">$1/1K views</td></tr>
+          <tr><td>Analytics</td><td>PostHog</td><td>User behavior, funnel analysis</td><td class="cost-val cost-val--free">Free</td></tr>
+          <tr><td>Error Tracking</td><td>Sentry</td><td>Runtime error monitoring</td><td class="cost-val cost-val--free">Free</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<footer style="border-top:1px solid var(--color-divider);padding:var(--space-8) 0;margin-top:var(--space-16);text-align:center">
+  <div class="container">
+    <p style="font-size:var(--text-sm);color:var(--color-text-faint)">REAL SmartScan Architecture Blueprint · Nirmata Holdings · April 2026</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var themeBtn=document.getElementById('themeToggle');
+  var html=document.documentElement;
+  var isDark=true;
+  html.setAttribute('data-theme','dark');
+  if(themeBtn){
+    themeBtn.addEventListener('click',function(){
+      isDark=!isDark;
+      html.setAttribute('data-theme',isDark?'dark':'light');
+    });
+  }
+
+  function showTab(tabId){
+    document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active')});
+    var panel=document.getElementById('panel-'+tabId);
+    if(panel)panel.classList.add('active');
+    document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active')});
+    document.querySelectorAll('.nav-link').forEach(function(a){a.classList.remove('active')});
+    document.querySelectorAll('.tab-btn').forEach(function(b){
+      if(b.getAttribute('data-tab')===tabId)b.classList.add('active');
+    });
+    document.querySelectorAll('.nav-link').forEach(function(a){
+      if(a.getAttribute('data-tab')===tabId)a.classList.add('active');
+    });
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){showTab(this.getAttribute('data-tab'))});
+  });
+  document.querySelectorAll('.nav-link').forEach(function(link){
+    link.addEventListener('click',function(e){
+      e.preventDefault();
+      showTab(this.getAttribute('data-tab'));
+    });
+  });
+
+  if(typeof lucide!=='undefined')lucide.createIcons();
+})();
+</script>
+</body>
+</html>
